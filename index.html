@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AccessCart - Accessible Shopping Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Import maps for Three.js ES6 modules -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            50: '#18181b',
+                            100: '#131316',
+                            200: '#0f0f12',
+                            300: '#0a0a0f',
+                            400: '#050508',
+                        },
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        },
+                        accent: {
+                            purple: '#8b5cf6',
+                            pink: '#ec4899',
+                            green: '#10b981',
+                            orange: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Dark theme base */
+        body {
+            background: #0a0a0f;
+            color: #ffffff;
+        }
+        
+        /* Ballpit Background - Full visibility */
+        #ballpit-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        
+        /* Content wrapper - sits above ballpit */
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+        }
+        
+        /* Glass effect card style for dark theme */
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Navigation - glass effect for dark theme */
+        .nav-glass {
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Section backgrounds - semi-transparent dark */
+        .section-bg {
+            background: rgba(10, 10, 15, 0.7);
+        }
+        .section-bg-glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+        }
+        
+        /* Highlight for accessibility focus */
+        .highlight-element {
+            outline: 4px solid #6366f1 !important;
+            outline-offset: 4px;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.6);
+        }
+        
+        /* COLOR BLINDNESS FILTERS - Applied to ENTIRE body */
+        body.deuteranopia { filter: url('#deuteranopia-filter'); }
+        body.protanopia { filter: url('#protanopia-filter'); }
+        body.tritanopia { filter: url('#tritanopia-filter'); }
+        
+        /* Accessible focus states */
+        *:focus-visible {
+            outline: 3px solid #6366f1;
+            outline-offset: 2px;
+        }
+        
+        /* Large touch targets */
+        .touch-target { min-height: 48px; min-width: 48px; }
+        
+        /* Dark scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0f; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+        
+        html { scroll-behavior: smooth; }
+        
+        /* Product card - dark glass effect */
+        .product-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-6px);
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Color label on products */
+        .color-label {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Listening animation for voice */
+        @keyframes listening-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(99, 102, 241, 0); }
+        }
+        .listening-animation { animation: listening-pulse 1.5s ease-in-out infinite; }
+        
+        /* Glow animation */
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+        }
+        .glow-animation { animation: glow-pulse 2s ease-in-out infinite; }
+        
+        /* Reduce motion for accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+            #ballpit-canvas { display: none !important; }
+        }
+        
+        /* Screen reader only class */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        
+        /* 3D Button styles - inspired by reference */
+        .btn-3d {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            outline: none;
+            border: 0;
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+            padding: 0.875em 1.75em;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: 2px solid #6366f1;
+            border-radius: 9999px;
+            transform-style: preserve-3d;
+            transition: transform 150ms cubic-bezier(0, 0, 0.58, 1), background 150ms cubic-bezier(0, 0, 0.58, 1);
+            text-decoration: none;
+        }
+        .btn-3d::before {
+            position: absolute;
+            content: '';
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            border-radius: inherit;
+            box-shadow: 0 0 0 2px #4f46e5, 0 0.5em 0 0 rgba(79, 70, 229, 0.4);
+            transform: translate3d(0, 0.6em, -1em);
+            transition: transform 150ms cubic-bezier(0, 0, 0.58, 1), box-shadow 150ms cubic-bezier(0, 0, 0.58, 1);
+        }
+        .btn-3d:hover {
+            background: linear-gradient(135deg, #818cf8, #a78bfa);
+            transform: translate(0, 0.2em);
+        }
+        .btn-3d:hover::before {
+            box-shadow: 0 0 0 2px #4f46e5, 0 0.35em 0 0 rgba(79, 70, 229, 0.4);
+            transform: translate3d(0, 0.4em, -1em);
+        }
+        
+        .btn-outline {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            outline: none;
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+            padding: 0.875em 1.75em;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        /* Float animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-animation { animation: float 3s ease-in-out infinite; }
+    </style>
+    <!-- SVG Filters for Color Blindness -->
+    <svg style="display: none;">
+        <defs>
+            <filter id="deuteranopia-filter">
+                <feColorMatrix type="matrix" values="0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0"/>
+            </filter>
+            <filter id="protanopia-filter">
+                <feColorMatrix type="matrix" values="0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0"/>
+            </filter>
+            <filter id="tritanopia-filter">
+                <feColorMatrix type="matrix" values="0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0"/>
+            </filter>
+        </defs>
+    </svg>
+</head>
+<body id="app-body" class="min-h-screen">
+    <!-- Skip to main content link for keyboard/screen reader users -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:bg-primary-500 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
+        Skip to main content
+    </a>
+    
+    <!-- Ballpit 3D Background Canvas -->
+    <canvas id="ballpit-canvas" aria-hidden="true" role="presentation"></canvas>
+    
+    <!-- Content Wrapper - Above Ballpit -->
+    <div class="content-wrapper">
+    
+    <!-- Accessibility Announcer for Screen Readers -->
+    <div id="sr-announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+    
+    <!-- Accessibility Control Panel - Glass Effect Dark Theme -->
+    <div id="accessibility-panel" class="fixed top-20 left-4 z-50 card p-5 w-80 transform -translate-x-full transition-transform duration-300" aria-label="Accessibility Controls">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-primary-400">
+                <i class="fas fa-universal-access mr-2"></i>Accessibility
+            </h3>
+            <button onclick="toggleAccessibilityPanel()" class="text-gray-400 hover:text-white touch-target">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- Color Blind Modes -->
+        <div class="mb-6">
+            <h4 class="text-sm font-semibold text-gray-300 mb-2">Color Vision Mode</h4>
+            <p class="text-xs text-gray-500 mb-3">Applies color filter to entire website</p>
+            <div class="space-y-2">
+                <button onclick="setColorMode('normal')" class="color-mode-btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-left flex items-center justify-between touch-target transition-all" data-mode="normal">
+                    <span class="text-white"><i class="fas fa-eye mr-2 text-primary-400"></i>Normal Vision</span>
+                    <i class="fas fa-check text-green-400"></i>
+                </button>
+                <button onclick="setColorMode('deuteranopia')" class="color-mode-btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-left flex items-center justify-between touch-target transition-all" data-mode="deuteranopia">
+                    <span class="text-white"><i class="fas fa-low-vision mr-2 text-orange-400"></i>Deuteranopia (Red-Green)</span>
+                    <i class="fas fa-check text-green-400 hidden"></i>
+                </button>
+                <button onclick="setColorMode('protanopia')" class="color-mode-btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-left flex items-center justify-between touch-target transition-all" data-mode="protanopia">
+                    <span class="text-white"><i class="fas fa-low-vision mr-2 text-red-400"></i>Protanopia (Red)</span>
+                    <i class="fas fa-check text-green-400 hidden"></i>
+                </button>
+                <button onclick="setColorMode('tritanopia')" class="color-mode-btn w-full py-3 px-4 rounded-lg bg-white/10 hover:bg-white/20 text-left flex items-center justify-between touch-target transition-all" data-mode="tritanopia">
+                    <span class="text-white"><i class="fas fa-low-vision mr-2 text-blue-400"></i>Tritanopia (Blue-Yellow)</span>
+                    <i class="fas fa-check text-green-400 hidden"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Additional Options -->
+        <div class="space-y-4 border-t border-white/10 pt-4">
+            <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-white"><i class="fas fa-text-height mr-2 text-gray-400"></i>Large Text</span>
+                <input type="checkbox" id="large-text-toggle" onchange="toggleLargeText()" class="sr-only peer">
+                <div class="w-11 h-6 bg-white/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500 relative"></div>
+            </label>
+        </div>
+    </div>
+
+    <!-- Accessibility Panel Toggle Button -->
+    <button id="accessibility-toggle" onclick="toggleAccessibilityPanel()" class="fixed top-20 left-4 z-40 w-14 h-14 bg-gradient-to-r from-primary-500 to-accent-purple text-white rounded-full shadow-lg flex items-center justify-center hover:scale-105 transition-all touch-target glow-animation" aria-label="Open Accessibility Settings">
+        <i class="fas fa-universal-access text-2xl"></i>
+    </button>
+
+    <!-- Navigation - Glass Effect Dark Theme -->
+    <nav class="fixed top-0 left-0 right-0 z-50 nav-glass">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="#" class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-primary-500 to-accent-purple rounded-xl flex items-center justify-center text-white">
+                        <i class="fas fa-universal-access text-xl"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-white">Access<span class="text-primary-400">AI</span></span>
+                </a>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#home" class="nav-link text-gray-300 hover:text-white font-medium transition-colors touch-target flex items-center">Home</a>
+                    <a href="#shop" class="nav-link text-gray-300 hover:text-white font-medium transition-colors touch-target flex items-center">Shop</a>
+                    <a href="#features" class="nav-link text-gray-300 hover:text-white font-medium transition-colors touch-target flex items-center">Features</a>
+                    <a href="#about" class="nav-link text-gray-300 hover:text-white font-medium transition-colors touch-target flex items-center">About</a>
+                    <button id="cart-btn" class="relative bg-white/10 p-3 rounded-xl hover:bg-white/20 transition-colors touch-target" aria-label="Shopping Cart">
+                        <i class="fas fa-shopping-cart text-xl text-white"></i>
+                        <span class="absolute -top-1 -right-1 w-5 h-5 bg-primary-500 text-white text-xs font-bold rounded-full flex items-center justify-center">0</span>
+                    </button>
+                </div>
+
+                <button id="mobile-menu-btn" class="md:hidden text-white hover:text-primary-400 touch-target p-2" aria-label="Open Menu">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu - Dark Theme -->
+    <div id="mobile-menu" class="fixed inset-0 z-50 bg-dark-300 hidden">
+        <div class="flex flex-col items-center justify-center h-full space-y-8">
+            <button onclick="toggleMobileMenu()" class="absolute top-4 right-4 text-white text-3xl touch-target p-2">
+                <i class="fas fa-times"></i>
+            </button>
+            <a href="#home" class="text-2xl font-semibold text-white hover:text-primary-400 transition-colors" onclick="toggleMobileMenu()">Home</a>
+            <a href="#shop" class="text-2xl font-semibold text-white hover:text-primary-400 transition-colors" onclick="toggleMobileMenu()">Shop</a>
+            <a href="#features" class="text-2xl font-semibold text-white hover:text-primary-400 transition-colors" onclick="toggleMobileMenu()">Features</a>
+            <a href="#about" class="text-2xl font-semibold text-white hover:text-primary-400 transition-colors" onclick="toggleMobileMenu()">About</a>
+        </div>
+    </div>
+
+    <!-- Hero Section - Dark Theme -->
+    <main id="main-content">
+    <section id="home" class="relative min-h-screen flex items-center justify-center pt-16" role="region" aria-labelledby="hero-heading">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center" style="pointer-events: none;">
+            <div class="mb-8" aria-hidden="true" style="pointer-events: auto;">
+                <div class="inline-block p-6 bg-white/10 backdrop-blur-sm rounded-3xl float-animation">
+                    <i class="fas fa-universal-access text-6xl text-primary-400"></i>
+                </div>
+            </div>
+            <h1 id="hero-heading" class="text-5xl md:text-7xl font-extrabold mb-6 leading-tight">
+                Shopping Made<br>
+                <span class="bg-gradient-to-r from-primary-400 via-accent-purple to-accent-pink bg-clip-text text-transparent">Accessible for Everyone</span>
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-400 mb-10 max-w-3xl mx-auto">
+                AI-powered accessibility features help color blind users and those with motor disabilities shop with confidence. Voice control, color identification, and smart navigation included.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center" style="pointer-events: auto;">
+                <a href="#shop" class="btn-3d touch-target text-lg" role="button">
+                    <i class="fas fa-shopping-bag" aria-hidden="true"></i>Start Shopping
+                </a>
+                <button onclick="startVoiceNavigation()" class="btn-outline touch-target text-lg inline-flex items-center justify-center" aria-describedby="voice-help">
+                    <i class="fas fa-microphone mr-2" aria-hidden="true"></i>Use Voice Control
+                </button>
+                <span id="voice-help" class="sr-only">Activates voice navigation. Speak commands like scroll down, go to shop, or find blue shirts.</span>
+            </div>
+            
+            <!-- Feature Pills - Dark Glass Theme -->
+            <div class="mt-16 flex flex-wrap justify-center gap-4" role="list" aria-label="Key features" style="pointer-events: auto;">
+                <div class="bg-white/10 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-full flex items-center space-x-2" role="listitem">
+                    <i class="fas fa-eye text-primary-400" aria-hidden="true"></i>
+                    <span class="text-white">Color Blind Support</span>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-full flex items-center space-x-2" role="listitem">
+                    <i class="fas fa-microphone text-accent-purple" aria-hidden="true"></i>
+                    <span class="text-white">Voice Navigation</span>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-full flex items-center space-x-2" role="listitem">
+                    <i class="fas fa-robot text-accent-pink" aria-hidden="true"></i>
+                    <span class="text-white">AI Assistant</span>
+                </div>
+                <div class="bg-white/10 backdrop-blur-sm border border-white/10 px-6 py-3 rounded-full flex items-center space-x-2" role="listitem">
+                    <i class="fas fa-palette text-accent-green" aria-hidden="true"></i>
+                    <span class="text-white">Color Identification</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Shop Section - Dark Glass Theme -->
+    <section id="shop" class="py-20 section-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white">
+                    <i class="fas fa-tshirt text-primary-400 mr-3"></i>Clothing Collection
+                </h2>
+                <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+                    Each item includes AI-powered color identification to help you distinguish colors confidently.
+                    <span class="text-primary-400 font-medium">Click the speaker icon to hear color descriptions.</span>
+                </p>
+                <p class="text-sm text-gray-500 mt-2">
+                    <i class="fas fa-info-circle mr-1"></i>Use the accessibility panel to apply color blind filters to the entire website.
+                </p>
+            </div>
+
+            <!-- Category Filter - Glass Buttons -->
+            <div class="flex flex-wrap justify-center gap-3 mb-12">
+                <button onclick="filterProducts('all')" class="filter-btn active px-6 py-3 rounded-xl bg-primary-500 text-white font-medium touch-target transition-all" data-category="all">
+                    All Items
+                </button>
+                <button onclick="filterProducts('shirts')" class="filter-btn px-6 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 touch-target transition-all" data-category="shirts">
+                    Shirts
+                </button>
+                <button onclick="filterProducts('pants')" class="filter-btn px-6 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 touch-target transition-all" data-category="pants">
+                    Pants
+                </button>
+                <button onclick="filterProducts('dresses')" class="filter-btn px-6 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 touch-target transition-all" data-category="dresses">
+                    Dresses
+                </button>
+                <button onclick="filterProducts('jackets')" class="filter-btn px-6 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 touch-target transition-all" data-category="jackets">
+                    Jackets
+                </button>
+            </div>
+
+            <!-- Products Grid -->
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Products will be inserted by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section - Dark Theme -->
+    <section id="features" class="py-20 section-bg-glass">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4 text-white">Accessibility Features</h2>
+                <p class="text-gray-400 text-lg">Designed for everyone, powered by AI</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-primary-500 to-primary-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-eye text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">Color Blind Modes</h3>
+                    <p class="text-gray-400">Switch between Deuteranopia, Protanopia, and Tritanopia modes to optimize colors for your vision type.</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-accent-purple to-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-microphone text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">Voice Navigation</h3>
+                    <p class="text-gray-400">Navigate the entire site using voice commands. Say "scroll down", "click cart", or "go to shop" to interact hands-free.</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-accent-green to-emerald-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-palette text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">Color Identification</h3>
+                    <p class="text-gray-400">Each product displays its exact color name with high-contrast labels. Click the speaker to hear the color description.</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-accent-orange to-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-robot text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">AI Assistant</h3>
+                    <p class="text-gray-400">Ask the AI assistant for help finding products, understanding colors, or navigating the site. Type or speak your questions.</p>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-bullseye text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">Smart Highlighting</h3>
+                    <p class="text-gray-400">When the AI finds an element, it highlights with a glowing border and pulse animation so you never lose focus.</p>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="card rounded-2xl p-8 transition-all group">
+                    <div class="w-16 h-16 bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform text-white">
+                        <i class="fas fa-hand-pointer text-3xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-white">Large Touch Targets</h3>
+                    <p class="text-gray-400">All buttons and interactive elements meet accessibility standards with minimum 48px touch targets for motor accessibility.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Voice Commands Reference - Dark Glass Theme -->
+    <section class="py-20 section-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="card rounded-3xl p-8 md:p-12">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-4 text-white">
+                        <i class="fas fa-microphone text-primary-400 mr-3"></i>Voice Commands
+                    </h2>
+                    <p class="text-gray-400">Use these commands to navigate hands-free</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white/5 rounded-xl p-6 border border-white/10">
+                        <h4 class="text-primary-400 font-semibold mb-3"><i class="fas fa-arrows-alt-v mr-2"></i>Navigation</h4>
+                        <ul class="space-y-2 text-gray-300">
+                            <li>"Scroll up" / "Scroll down"</li>
+                            <li>"Go to home" / "Go to shop"</li>
+                            <li>"Go to features" / "Go to about"</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-6 border border-white/10">
+                        <h4 class="text-accent-purple font-semibold mb-3"><i class="fas fa-mouse-pointer mr-2"></i>Interaction</h4>
+                        <ul class="space-y-2 text-gray-300">
+                            <li>"Click cart" / "Open cart"</li>
+                            <li>"Click [product name]"</li>
+                            <li>"Add to cart"</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-6 border border-white/10">
+                        <h4 class="text-accent-pink font-semibold mb-3"><i class="fas fa-question-circle mr-2"></i>Assistance</h4>
+                        <ul class="space-y-2 text-gray-300">
+                            <li>"Help me find [item]"</li>
+                            <li>"What color is this"</li>
+                            <li>"Open assistant"</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section - Dark Theme -->
+    <section id="about" class="py-20 section-bg-glass">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-6 text-white">
+                        Built for <span class="text-primary-400">Accessibility</span>
+                    </h2>
+                    <p class="text-gray-300 text-lg mb-6 leading-relaxed">
+                        AccessAI was created to demonstrate how AI can dynamically adapt websites for accessibility, 
+                        making online shopping usable for everyone regardless of visual or motor abilities.
+                    </p>
+                    <p class="text-gray-400 mb-8">
+                        Our mission is to make the web more inclusive by providing tools that help color blind users 
+                        distinguish products and enabling those with motor disabilities to navigate without traditional input methods.
+                    </p>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="text-center p-4 card rounded-xl">
+                            <div class="text-4xl font-bold text-primary-400">300M+</div>
+                            <div class="text-gray-400">Color Blind Users</div>
+                        </div>
+                        <div class="text-center p-4 card rounded-xl">
+                            <div class="text-4xl font-bold text-accent-purple">2.5B</div>
+                            <div class="text-gray-400">Need Accessibility</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative">
+                    <div class="card rounded-3xl p-8 border border-primary-500/30">
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-primary-500/20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-primary-400 text-xl"></i>
+                                </div>
+                                <span class="text-lg text-white">WCAG 2.1 Compliant</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-accent-purple/20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-accent-purple text-xl"></i>
+                                </div>
+                                <span class="text-lg text-white">Screen Reader Support</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-accent-pink/20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-accent-pink text-xl"></i>
+                                </div>
+                                <span class="text-lg text-white">Keyboard Navigation</span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-accent-green/20 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-accent-green text-xl"></i>
+                                </div>
+                                <span class="text-lg text-white">Voice Control Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer - Dark Theme -->
+    <footer class="py-12 bg-dark-400 border-t border-white/10" role="contentinfo">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-3 mb-4 md:mb-0">
+                    <div class="w-10 h-10 bg-gradient-to-r from-primary-500 to-accent-purple rounded-xl flex items-center justify-center" aria-hidden="true">
+                        <i class="fas fa-universal-access text-xl text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold text-white">Access<span class="text-primary-400">AI</span></span>
+                </div>
+                <p class="text-gray-500 text-center">
+                    &copy; 2024 AccessAI. Making the web accessible for everyone.
+                </p>
+                <div class="flex space-x-4 mt-4 md:mt-0" role="list" aria-label="Social media links">
+                    <a href="#" class="text-gray-500 hover:text-primary-400 transition-colors touch-target p-2">
+                        <i class="fab fa-github text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary-400 transition-colors touch-target p-2">
+                        <i class="fab fa-twitter text-xl"></i>
+                    </a>
+                    <a href="#" class="text-gray-500 hover:text-primary-400 transition-colors touch-target p-2">
+                        <i class="fab fa-linkedin text-xl"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Voice Control Floating Button -->
+    <button id="voice-btn" onclick="toggleVoiceRecognition()" class="fixed bottom-24 right-6 z-40 w-16 h-16 bg-gradient-to-r from-primary-500 to-accent-purple rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-all touch-target text-white" aria-label="Toggle Voice Control">
+        <i class="fas fa-microphone text-2xl"></i>
+        <div id="voice-ring" class="absolute inset-0 rounded-full border-4 border-primary-400 opacity-0"></div>
+    </button>
+
+    <!-- AI Assistant Panel - Dark Glass Theme -->
+    <div id="ai-assistant" class="fixed bottom-24 right-24 z-50 w-96 max-w-[calc(100vw-2rem)] card rounded-2xl hidden transform transition-all" role="dialog" aria-labelledby="assistant-title" aria-describedby="assistant-desc">
+        <div class="p-4 border-b border-white/10 flex items-center justify-between rounded-t-2xl">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-r from-primary-500 to-accent-purple rounded-full flex items-center justify-center float-animation" aria-hidden="true">
+                    <i class="fas fa-robot text-xl text-white"></i>
+                </div>
+                <div>
+                    <h3 id="assistant-title" class="font-bold text-white">AI Assistant</h3>
+                    <p id="assistant-desc" class="text-xs text-gray-400">Ask me to find products, identify colors, or navigate</p>
+                </div>
+            </div>
+            <button onclick="toggleAssistant()" class="text-gray-400 hover:text-white touch-target p-2" aria-label="Close AI Assistant">
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div id="chat-messages" class="h-64 overflow-y-auto p-4 space-y-4" role="log" aria-live="polite" aria-label="Conversation with AI assistant">
+            <div class="flex items-start space-x-3">
+                <div class="w-8 h-8 bg-primary-500/20 rounded-full flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                    <i class="fas fa-robot text-primary-400 text-sm"></i>
+                </div>
+                <div class="bg-white/10 rounded-xl rounded-tl-none p-3 max-w-[80%]">
+                    <p class="text-sm text-gray-300">Hello! I'm your AI assistant. I can help you navigate the site, find products, or identify colors. What would you like to do?</p>
+                </div>
+            </div>
+        </div>
+        <div class="p-4 border-t border-white/10 rounded-b-2xl">
+            <div class="flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Type a message..." aria-label="Type your message to the AI assistant" class="flex-1 bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                <button onclick="sendMessage()" class="bg-primary-500 hover:bg-primary-600 px-4 rounded-xl transition-colors touch-target text-white" aria-label="Send message">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                </button>
+                <button onclick="startAssistantVoice()" class="bg-accent-purple hover:bg-purple-600 px-4 rounded-xl transition-colors touch-target text-white" aria-label="Use voice input">
+                    <i class="fas fa-microphone" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Assistant Toggle Button -->
+    <button id="assistant-toggle" onclick="toggleAssistant()" class="fixed bottom-6 right-6 z-40 w-16 h-16 bg-gradient-to-r from-accent-purple to-accent-pink rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-all touch-target text-white glow-animation" aria-label="Open AI Assistant">
+        <i class="fas fa-robot text-2xl"></i>
+    </button>
+
+    <!-- Voice Feedback Display - Dark Glass -->
+    <div id="voice-feedback" class="fixed top-24 left-1/2 transform -translate-x-1/2 z-50 card rounded-xl px-6 py-3 hidden" role="status" aria-live="assertive">
+        <div class="flex items-center space-x-3">
+            <div class="w-3 h-3 bg-primary-400 rounded-full animate-pulse" aria-hidden="true"></div>
+            <span id="voice-text" class="text-lg text-white">Listening...</span>
+        </div>
+    </div>
+
+    <!-- Toast Notification - Dark Glass -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 card rounded-xl px-6 py-3 hidden" role="alert" aria-live="polite">
+        <div class="flex items-center space-x-3">
+            <i id="toast-icon" class="fas fa-check-circle text-accent-green" aria-hidden="true"></i>
+            <span id="toast-message" class="text-white">Action completed</span>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // Product Data with detailed color information and search tags
+        const products = [
+            {
+                id: 1,
+                name: "Classic Cotton T-Shirt",
+                category: "shirts",
+                type: "t-shirt",
+                price: 29.99,
+                color: "Navy Blue",
+                colorHex: "#1e3a5f",
+                colorDescription: "A deep, rich navy blue - similar to the night sky. This dark blue has subtle hints of black.",
+                image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["blue", "navy", "dark", "casual", "cotton", "basic", "everyday", "men", "unisex"],
+                material: "Cotton",
+                style: "Casual"
+            },
+            {
+                id: 2,
+                name: "Summer Floral Dress",
+                category: "dresses",
+                type: "dress",
+                price: 79.99,
+                color: "Coral Pink",
+                colorHex: "#ff6b6b",
+                colorDescription: "A warm coral pink - like the color of a sunset or salmon. It's a mix of pink and orange tones.",
+                image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400&h=400&fit=crop",
+                pattern: "floral",
+                tags: ["pink", "coral", "floral", "summer", "feminine", "women", "party", "warm", "bright"],
+                material: "Chiffon",
+                style: "Casual"
+            },
+            {
+                id: 3,
+                name: "Slim Fit Chinos",
+                category: "pants",
+                type: "chinos",
+                price: 59.99,
+                color: "Khaki Beige",
+                colorHex: "#c4a35a",
+                colorDescription: "A warm khaki beige - like sand or light brown. This neutral earth tone pairs well with most colors.",
+                image: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["beige", "khaki", "brown", "neutral", "formal", "office", "men", "slim", "classic"],
+                material: "Cotton Blend",
+                style: "Smart Casual"
+            },
+            {
+                id: 4,
+                name: "Leather Bomber Jacket",
+                category: "jackets",
+                type: "bomber",
+                price: 199.99,
+                color: "Burgundy Red",
+                colorHex: "#722f37",
+                colorDescription: "A deep burgundy red - like red wine or maroon. This rich, dark red has brown undertones.",
+                image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["red", "burgundy", "maroon", "leather", "premium", "winter", "men", "luxury", "dark"],
+                material: "Leather",
+                style: "Edgy"
+            },
+            {
+                id: 5,
+                name: "Striped Oxford Shirt",
+                category: "shirts",
+                type: "oxford",
+                price: 49.99,
+                color: "Light Blue & White",
+                colorHex: "#87ceeb",
+                colorDescription: "Light blue and white stripes - the blue is soft like the sky on a clear day, alternating with white.",
+                image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=400&fit=crop",
+                pattern: "striped",
+                tags: ["blue", "white", "striped", "formal", "office", "men", "business", "light", "classic"],
+                material: "Cotton",
+                style: "Formal"
+            },
+            {
+                id: 6,
+                name: "High-Waist Jeans",
+                category: "pants",
+                type: "jeans",
+                price: 69.99,
+                color: "Indigo Denim",
+                colorHex: "#3d5a80",
+                colorDescription: "Classic indigo denim - a medium-dark blue with purple undertones, the traditional blue jeans color.",
+                image: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["blue", "indigo", "denim", "jeans", "casual", "women", "high-waist", "classic", "everyday"],
+                material: "Denim",
+                style: "Casual"
+            },
+            {
+                id: 7,
+                name: "Elegant Evening Dress",
+                category: "dresses",
+                type: "evening dress",
+                price: 149.99,
+                color: "Emerald Green",
+                colorHex: "#046307",
+                colorDescription: "A rich emerald green - like a precious gemstone or deep forest leaves. This jewel tone is vibrant yet sophisticated.",
+                image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["green", "emerald", "elegant", "evening", "party", "women", "formal", "jewel", "luxury"],
+                material: "Satin",
+                style: "Formal"
+            },
+            {
+                id: 8,
+                name: "Puffer Winter Jacket",
+                category: "jackets",
+                type: "puffer",
+                price: 159.99,
+                color: "Charcoal Gray",
+                colorHex: "#36454f",
+                colorDescription: "A dark charcoal gray - between black and gray, like charcoal or storm clouds. A versatile neutral color.",
+                image: "https://images.unsplash.com/photo-1544923246-77307dd628b8?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["gray", "grey", "charcoal", "dark", "winter", "warm", "unisex", "puffer", "neutral"],
+                material: "Polyester",
+                style: "Casual"
+            },
+            {
+                id: 9,
+                name: "Graphic Print Tee",
+                category: "shirts",
+                type: "t-shirt",
+                price: 34.99,
+                color: "Mustard Yellow",
+                colorHex: "#ffdb58",
+                colorDescription: "A warm mustard yellow - like the condiment or autumn leaves. This golden-yellow has earthy undertones.",
+                image: "https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=400&h=400&fit=crop",
+                pattern: "graphic",
+                tags: ["yellow", "mustard", "gold", "bright", "casual", "graphic", "fun", "unisex", "statement"],
+                material: "Cotton",
+                style: "Streetwear"
+            },
+            {
+                id: 10,
+                name: "Pleated Midi Skirt",
+                category: "dresses",
+                type: "skirt",
+                price: 54.99,
+                color: "Lavender Purple",
+                colorHex: "#967bb6",
+                colorDescription: "A soft lavender purple - like lavender flowers. This light purple has blue and pink undertones, very calming.",
+                image: "https://images.unsplash.com/photo-1583496661160-fb5886a0uj82?w=400&h=400&fit=crop",
+                pattern: "pleated",
+                tags: ["purple", "lavender", "violet", "light", "feminine", "elegant", "women", "midi", "soft"],
+                material: "Polyester",
+                style: "Elegant"
+            },
+            {
+                id: 11,
+                name: "Cargo Joggers",
+                category: "pants",
+                type: "joggers",
+                price: 44.99,
+                color: "Olive Green",
+                colorHex: "#556b2f",
+                colorDescription: "An earthy olive green - like olive fruit or military green. This muted green has yellow-brown undertones.",
+                image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["green", "olive", "military", "cargo", "casual", "sporty", "unisex", "comfortable", "utility"],
+                material: "Cotton Blend",
+                style: "Athleisure"
+            },
+            {
+                id: 12,
+                name: "Denim Trucker Jacket",
+                category: "jackets",
+                type: "trucker",
+                price: 89.99,
+                color: "Washed Blue",
+                colorHex: "#6b8cae",
+                colorDescription: "A faded washed blue - lighter than typical denim, like a sunny sky. This vintage-look blue appears soft and worn.",
+                image: "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=400&h=400&fit=crop",
+                pattern: "solid",
+                tags: ["blue", "denim", "washed", "vintage", "casual", "classic", "unisex", "spring", "light"],
+                material: "Denim",
+                style: "Casual"
+            }
+        ];
+
+        let cart = [];
+        let currentColorMode = 'normal';
+        let isListening = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            renderProducts(products);
+            initVoiceRecognition();
+            
+            // Enter key for chat
+            document.getElementById('chat-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+        });
+
+        // Render products - dark theme styling
+        function renderProducts(productsToRender) {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = productsToRender.map(product => `
+                <div class="product-card rounded-2xl overflow-hidden group" data-category="${product.category}" data-id="${product.id}">
+                    <div class="relative overflow-hidden">
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-64 object-cover transform group-hover:scale-105 transition-transform duration-300">
+                        <div class="absolute top-4 left-4">
+                            <span class="color-label" style="background-color: ${product.colorHex}; color: ${getContrastColor(product.colorHex)};">
+                                ${product.color}
+                            </span>
+                        </div>
+                        <button onclick="speakColor(${product.id})" class="absolute top-4 right-4 w-10 h-10 bg-white/90 rounded-full flex items-center justify-center hover:bg-primary-500 hover:text-white transition-all touch-target shadow-md text-gray-700" aria-label="Hear color description for ${product.name}">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-2 text-white">${product.name}</h3>
+                        <div class="flex items-center space-x-2 mb-3">
+                            <div class="w-6 h-6 rounded-full border-2 border-white/20" style="background-color: ${product.colorHex};" title="${product.color}"></div>
+                            <span class="text-gray-400 text-sm">${product.color}</span>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-4 line-clamp-2">${product.colorDescription}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-2xl font-bold text-primary-400">$${product.price}</span>
+                            <button onclick="addToCart(${product.id})" class="bg-gradient-to-r from-primary-500 to-accent-purple text-white px-6 py-3 rounded-xl font-semibold transition-all touch-target hover:scale-105">
+                                <i class="fas fa-cart-plus mr-2"></i>Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get contrast color for text on colored backgrounds
+        function getContrastColor(hexcolor) {
+            const r = parseInt(hexcolor.substr(1,2), 16);
+            const g = parseInt(hexcolor.substr(3,2), 16);
+            const b = parseInt(hexcolor.substr(5,2), 16);
+            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+            return (yiq >= 128) ? '#000000' : '#ffffff';
+        }
+
+        // Speak color description
+        function speakColor(productId) {
+            const product = products.find(p => p.id === productId);
+            if (product && synthesis) {
+                const utterance = new SpeechSynthesisUtterance(
+                    `This ${product.name} is ${product.color}. ${product.colorDescription}`
+                );
+                utterance.rate = 0.9;
+                synthesis.speak(utterance);
+                showToast(`Speaking: ${product.color}`, 'info');
+            }
+        }
+
+        // Filter products - dark theme styling
+        function filterProducts(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-primary-500', 'text-white');
+                btn.classList.add('bg-white/10', 'text-white');
+            });
+            document.querySelector(`[data-category="${category}"]`).classList.remove('bg-white/10');
+            document.querySelector(`[data-category="${category}"]`).classList.add('bg-primary-500', 'text-white');
+            
+            const filtered = category === 'all' ? products : products.filter(p => p.category === category);
+            renderProducts(filtered);
+        }
+
+        // Add to cart
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (product) {
+                cart.push(product);
+                updateCartCount();
+                showToast(`Added ${product.name} to cart!`, 'success');
+                speakText(`Added ${product.name} in ${product.color} to your cart`);
+            }
+        }
+
+        // Update cart count
+        function updateCartCount() {
+            document.querySelector('#cart-btn span').textContent = cart.length;
+        }
+
+        // Color mode functions - applies filter to ENTIRE website
+        function setColorMode(mode) {
+            const body = document.getElementById('app-body');
+            
+            // Remove all color mode classes from body
+            body.classList.remove('deuteranopia', 'protanopia', 'tritanopia');
+            
+            // Add new color mode class if not normal
+            if (mode !== 'normal') {
+                body.classList.add(mode);
+            }
+            
+            currentColorMode = mode;
+            
+            // Update UI checkmarks
+            document.querySelectorAll('.color-mode-btn').forEach(btn => {
+                const check = btn.querySelector('.fa-check');
+                if (btn.dataset.mode === mode) {
+                    check.classList.remove('hidden');
+                } else {
+                    check.classList.add('hidden');
+                }
+            });
+            
+            showToast(`Color mode: ${mode} - Entire website colors adjusted`, 'success');
+            speakText(`Color vision mode changed to ${mode}. The entire website color scheme has been adjusted.`);
+        }
+
+        // Toggle functions
+        function toggleAccessibilityPanel() {
+            const panel = document.getElementById('accessibility-panel');
+            const toggle = document.getElementById('accessibility-toggle');
+            panel.classList.toggle('-translate-x-full');
+            toggle.classList.toggle('hidden');
+        }
+
+        function toggleHighContrast() {
+            document.getElementById('app-body').classList.toggle('high-contrast');
+        }
+
+        function toggleLargeText() {
+            document.body.style.fontSize = document.getElementById('large-text-toggle').checked ? '120%' : '100%';
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function toggleAssistant() {
+            document.getElementById('ai-assistant').classList.toggle('hidden');
+        }
+
+        // Voice Recognition
+        function initVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript.toLowerCase();
+                    document.getElementById('voice-text').textContent = transcript;
+                    
+                    if (event.results[0].isFinal) {
+                        processVoiceCommand(transcript);
+                    }
+                };
+
+                recognition.onend = function() {
+                    if (isListening) {
+                        stopVoiceRecognition();
+                    }
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    stopVoiceRecognition();
+                };
+            }
+        }
+
+        function toggleVoiceRecognition() {
+            if (isListening) {
+                stopVoiceRecognition();
+            } else {
+                startVoiceNavigation();
+            }
+        }
+
+        function startVoiceNavigation() {
+            if (recognition) {
+                isListening = true;
+                recognition.start();
+                document.getElementById('voice-feedback').classList.remove('hidden');
+                document.getElementById('voice-btn').classList.add('listening-animation');
+                document.getElementById('voice-ring').classList.add('pulse-ring');
+                document.getElementById('voice-text').textContent = 'Listening...';
+            } else {
+                showToast('Voice recognition not supported in this browser', 'error');
+            }
+        }
+
+        function stopVoiceRecognition() {
+            isListening = false;
+            if (recognition) recognition.stop();
+            document.getElementById('voice-feedback').classList.add('hidden');
+            document.getElementById('voice-btn').classList.remove('listening-animation');
+            document.getElementById('voice-ring').classList.remove('pulse-ring');
+        }
+
+        // Process voice commands - enhanced for clothing search
+        function processVoiceCommand(command) {
+            stopVoiceRecognition();
+            const cmd = command.toLowerCase();
+            
+            // Navigation commands
+            if (cmd.includes('scroll down')) {
+                window.scrollBy({ top: 500, behavior: 'smooth' });
+                speakText('Scrolling down');
+            } else if (cmd.includes('scroll up')) {
+                window.scrollBy({ top: -500, behavior: 'smooth' });
+                speakText('Scrolling up');
+            } else if (cmd.includes('go to home') || cmd.includes('go home')) {
+                document.getElementById('home').scrollIntoView({ behavior: 'smooth' });
+                speakText('Going to home section');
+            } else if (cmd.includes('go to shop') || cmd.includes('open shop') || cmd.includes('show products')) {
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText('Going to shop section');
+            } else if (cmd.includes('go to features')) {
+                document.getElementById('features').scrollIntoView({ behavior: 'smooth' });
+                speakText('Going to features section');
+            } else if (cmd.includes('go to about')) {
+                document.getElementById('about').scrollIntoView({ behavior: 'smooth' });
+                speakText('Going to about section');
+            }
+            // Interaction commands
+            else if (cmd.includes('open cart') || cmd.includes('show cart') || cmd.includes('my cart')) {
+                highlightElement(document.getElementById('cart-btn'));
+                if (cart.length > 0) {
+                    const total = cart.reduce((sum, p) => sum + p.price, 0).toFixed(2);
+                    speakText(`You have ${cart.length} items in your cart totaling $${total}`);
+                } else {
+                    speakText('Your cart is empty');
+                }
+            } else if (cmd.includes('open assistant') || cmd.includes('open chat') || cmd.includes('help me')) {
+                toggleAssistant();
+                speakText('Opening AI assistant. You can type or speak your request.');
+            } else if (cmd.includes('open accessibility') || cmd.includes('open settings') || cmd.includes('color settings')) {
+                toggleAccessibilityPanel();
+                speakText('Opening accessibility settings');
+            } else if (cmd.includes('close assistant') || cmd.includes('close chat')) {
+                document.getElementById('ai-assistant').classList.add('hidden');
+                speakText('Closing assistant');
+            }
+            // Color mode commands
+            else if (cmd.includes('normal vision') || cmd.includes('normal mode') || cmd.includes('reset color')) {
+                setColorMode('normal');
+            } else if (cmd.includes('deuteranopia') || cmd.includes('red green')) {
+                setColorMode('deuteranopia');
+            } else if (cmd.includes('protanopia') || cmd.includes('red color blind')) {
+                setColorMode('protanopia');
+            } else if (cmd.includes('tritanopia') || cmd.includes('blue yellow')) {
+                setColorMode('tritanopia');
+            }
+            // Filter by category commands
+            else if (cmd.includes('show all') || cmd.includes('all products') || cmd.includes('all clothes')) {
+                filterProducts('all');
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText(`Showing all ${products.length} products`);
+            } else if (cmd.includes('show shirts') || cmd.includes('filter shirts') || cmd.includes('only shirts')) {
+                filterProducts('shirts');
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText('Showing shirts');
+            } else if (cmd.includes('show pants') || cmd.includes('filter pants') || cmd.includes('only pants') || cmd.includes('show jeans')) {
+                filterProducts('pants');
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText('Showing pants');
+            } else if (cmd.includes('show dresses') || cmd.includes('filter dresses') || cmd.includes('only dresses') || cmd.includes('show skirts')) {
+                filterProducts('dresses');
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText('Showing dresses');
+            } else if (cmd.includes('show jackets') || cmd.includes('filter jackets') || cmd.includes('only jackets')) {
+                filterProducts('jackets');
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                speakText('Showing jackets');
+            }
+            // Product color commands
+            else if (cmd.includes('what color') || cmd.includes('describe color')) {
+                speakText('Click on the speaker icon on any product to hear its color description. Or tell me which product you want to know about.');
+            }
+            // Search/Find commands - comprehensive
+            else if (cmd.includes('find') || cmd.includes('show me') || cmd.includes('search') || cmd.includes('looking for') || cmd.includes('i want') || cmd.includes('get me')) {
+                // Extract search term
+                let searchTerm = cmd
+                    .replace(/find|show me|search for|search|looking for|i want|get me|i need|where is|where are/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                
+                if (searchTerm.length > 1) {
+                    findProduct(searchTerm);
+                } else {
+                    speakText('What would you like me to find? Say something like "find blue shirts" or "show me jackets"');
+                }
+            }
+            // Add to cart by voice
+            else if (cmd.includes('add') && (cmd.includes('cart') || cmd.includes('to cart'))) {
+                // Try to find product mentioned
+                const results = searchProducts(cmd.replace(/add|to cart|cart/g, '').trim());
+                if (results.length > 0) {
+                    addToCart(results[0].id);
+                } else {
+                    speakText('Which product would you like to add? Say the product name.');
+                }
+            }
+            // General queries - send to AI
+            else {
+                // Show in assistant and process
+                const assistant = document.getElementById('ai-assistant');
+                if (assistant.classList.contains('hidden')) {
+                    toggleAssistant();
+                }
+                addMessageToChat(cmd, 'user');
+                processAICommand(cmd);
+            }
+        }
+
+        // Advanced search function for products
+        function searchProducts(query) {
+            const searchTerms = query.toLowerCase().split(' ').filter(term => term.length > 1);
+            
+            return products.map(product => {
+                let score = 0;
+                const searchableText = [
+                    product.name,
+                    product.color,
+                    product.colorDescription,
+                    product.category,
+                    product.type || '',
+                    product.material || '',
+                    product.style || '',
+                    product.pattern,
+                    ...(product.tags || [])
+                ].join(' ').toLowerCase();
+                
+                searchTerms.forEach(term => {
+                    // Exact matches in name or color get highest score
+                    if (product.name.toLowerCase().includes(term)) score += 10;
+                    if (product.color.toLowerCase().includes(term)) score += 8;
+                    // Tags match
+                    if (product.tags && product.tags.some(tag => tag.includes(term))) score += 5;
+                    // Category/type match
+                    if (product.category.toLowerCase().includes(term)) score += 4;
+                    if (product.type && product.type.toLowerCase().includes(term)) score += 4;
+                    // Description match
+                    if (product.colorDescription.toLowerCase().includes(term)) score += 2;
+                    // Material/style match
+                    if (product.material && product.material.toLowerCase().includes(term)) score += 3;
+                    if (product.style && product.style.toLowerCase().includes(term)) score += 3;
+                });
+                
+                return { product, score };
+            }).filter(item => item.score > 0)
+              .sort((a, b) => b.score - a.score)
+              .map(item => item.product);
+        }
+
+        // Find product by voice - enhanced
+        function findProduct(searchTerm) {
+            const results = searchProducts(searchTerm);
+            
+            if (results.length > 0) {
+                document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                setTimeout(() => {
+                    // Highlight all matching products
+                    results.forEach((product, index) => {
+                        setTimeout(() => {
+                            const card = document.querySelector(`[data-id="${product.id}"]`);
+                            if (card) highlightElement(card);
+                        }, index * 800);
+                    });
+                    
+                    if (results.length === 1) {
+                        speakText(`Found ${results[0].name} in ${results[0].color}`);
+                    } else {
+                        speakText(`Found ${results.length} matching items: ${results.slice(0, 3).map(p => p.name).join(', ')}`);
+                    }
+                }, 500);
+            } else {
+                speakText(`Sorry, I couldn't find any products matching ${searchTerm}. Try searching by color like blue, red, or green, or by type like shirt, dress, or jacket.`);
+            }
+        }
+
+        // Highlight element with glow effect
+        function highlightElement(element) {
+            // Remove existing highlights first
+            document.querySelectorAll('.highlight-element').forEach(el => el.classList.remove('highlight-element'));
+            
+            element.classList.add('highlight-element');
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+                element.classList.remove('highlight-element');
+            }, 4000);
+        }
+
+        // Text to speech
+        function speakText(text) {
+            if (synthesis) {
+                // Cancel any ongoing speech
+                synthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.95;
+                utterance.pitch = 1;
+                synthesis.speak(utterance);
+            }
+        }
+
+        // AI Assistant functions
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (message) {
+                addMessageToChat(message, 'user');
+                input.value = '';
+                processAICommand(message);
+            }
+        }
+
+        function addMessageToChat(message, sender) {
+            const chatMessages = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex items-start space-x-3 ${sender === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`;
+            
+            const icon = sender === 'user' ? 'fa-user' : 'fa-robot';
+            const bgColor = sender === 'user' ? 'bg-primary-500/20' : 'bg-white/10';
+            const iconColor = sender === 'user' ? 'text-primary-400' : 'text-primary-400';
+            const bubbleColor = sender === 'user' ? 'bg-primary-500/20 rounded-tr-none' : 'bg-white/10 rounded-tl-none';
+            
+            // Convert markdown-like formatting
+            const formattedMessage = message
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-primary-300">$1</strong>')
+                .replace(/\n/g, '<br>');
+            
+            messageDiv.innerHTML = `
+                <div class="w-8 h-8 ${bgColor} rounded-full flex items-center justify-center flex-shrink-0">
+                    <i class="fas ${icon} ${iconColor} text-sm"></i>
+                </div>
+                <div class="${bubbleColor} rounded-xl p-3 max-w-[80%]">
+                    <p class="text-sm text-gray-200">${formattedMessage}</p>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function processAICommand(command) {
+            let response = '';
+            const cmd = command.toLowerCase();
+            
+            // Smart search using enhanced search function
+            const searchResults = searchProducts(cmd);
+            
+            // Intent detection patterns
+            const isSearchIntent = /\b(find|show|search|looking for|want|need|get|where|any)\b/.test(cmd);
+            const isColorQuery = /\b(what color|which color|color of|describe|tell me about)\b/.test(cmd);
+            const isHelpIntent = /\b(help|how|what can|assist)\b/.test(cmd);
+            const isPriceQuery = /\b(price|cost|how much|cheap|expensive|under|over)\b/.test(cmd);
+            
+            // Color keywords for better matching
+            const colors = ['red', 'blue', 'green', 'yellow', 'pink', 'purple', 'black', 'white', 'gray', 'grey', 'brown', 'orange', 'navy', 'beige', 'khaki', 'coral', 'burgundy', 'emerald', 'charcoal', 'olive', 'lavender', 'indigo', 'mustard', 'washed'];
+            const foundColor = colors.find(c => cmd.includes(c));
+            
+            // Clothing types
+            const clothingTypes = {
+                'shirt': 'shirts', 't-shirt': 'shirts', 'tee': 'shirts', 'oxford': 'shirts',
+                'pant': 'pants', 'jean': 'pants', 'jeans': 'pants', 'chino': 'pants', 'jogger': 'pants',
+                'dress': 'dresses', 'skirt': 'dresses', 'gown': 'dresses',
+                'jacket': 'jackets', 'coat': 'jackets', 'bomber': 'jackets', 'puffer': 'jackets'
+            };
+            const foundType = Object.keys(clothingTypes).find(type => cmd.includes(type));
+            
+            // Process different intents
+            if (cmd.includes('help') && cmd.includes('login')) {
+                response = "This is a demo shopping site - no login required! You can browse products freely. Would you like me to show you the shop?";
+            } 
+            else if (isPriceQuery) {
+                // Price-based search
+                const underMatch = cmd.match(/under\s*\$?(\d+)/);
+                const overMatch = cmd.match(/over\s*\$?(\d+)/);
+                
+                let filtered = [...products];
+                if (underMatch) {
+                    const maxPrice = parseInt(underMatch[1]);
+                    filtered = products.filter(p => p.price <= maxPrice);
+                    response = `Found ${filtered.length} items under $${maxPrice}: ${filtered.map(p => `${p.name} ($${p.price})`).join(', ')}`;
+                } else if (overMatch) {
+                    const minPrice = parseInt(overMatch[1]);
+                    filtered = products.filter(p => p.price >= minPrice);
+                    response = `Found ${filtered.length} items over $${minPrice}: ${filtered.map(p => `${p.name} ($${p.price})`).join(', ')}`;
+                } else if (cmd.includes('cheap')) {
+                    filtered = [...products].sort((a, b) => a.price - b.price).slice(0, 3);
+                    response = `Our most affordable items: ${filtered.map(p => `${p.name} ($${p.price})`).join(', ')}`;
+                } else if (cmd.includes('expensive') || cmd.includes('premium')) {
+                    filtered = [...products].sort((a, b) => b.price - a.price).slice(0, 3);
+                    response = `Our premium items: ${filtered.map(p => `${p.name} ($${p.price})`).join(', ')}`;
+                }
+                
+                if (filtered.length > 0) {
+                    setTimeout(() => {
+                        document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                        filtered.slice(0, 4).forEach((p, i) => {
+                            setTimeout(() => {
+                                const card = document.querySelector(`[data-id="${p.id}"]`);
+                                if (card) highlightElement(card);
+                            }, i * 800);
+                        });
+                    }, 1000);
+                }
+            }
+            else if (isSearchIntent || foundColor || foundType) {
+                // Use the smart search
+                if (searchResults.length > 0) {
+                    const resultNames = searchResults.slice(0, 4).map(p => p.name);
+                    response = `I found ${searchResults.length} item(s): ${resultNames.join(', ')}${searchResults.length > 4 ? '...' : ''}. Let me highlight them for you!`;
+                    
+                    setTimeout(() => {
+                        document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                        searchResults.slice(0, 4).forEach((p, i) => {
+                            setTimeout(() => {
+                                const card = document.querySelector(`[data-id="${p.id}"]`);
+                                if (card) highlightElement(card);
+                            }, i * 800);
+                        });
+                    }, 1000);
+                    
+                    // Also filter by category if a type was mentioned
+                    if (foundType) {
+                        filterProducts(clothingTypes[foundType]);
+                    }
+                } else if (foundType) {
+                    filterProducts(clothingTypes[foundType]);
+                    response = `Here are all the ${clothingTypes[foundType]}! I've filtered the products for you.`;
+                } else {
+                    response = `I couldn't find products matching "${cmd}". Try searching by:\n• Color: "find blue items" or "show red clothes"\n• Type: "show shirts" or "find jackets"\n• Style: "casual wear" or "formal dress"`;
+                }
+            }
+            else if (cmd.includes('all') && (cmd.includes('product') || cmd.includes('item') || cmd.includes('clothes'))) {
+                filterProducts('all');
+                response = `Showing all ${products.length} products. We have shirts, pants, dresses, and jackets in various colors!`;
+            }
+            else if (cmd.includes('cart')) {
+                if (cart.length > 0) {
+                    const total = cart.reduce((sum, p) => sum + p.price, 0).toFixed(2);
+                    response = `You have ${cart.length} item(s) in your cart totaling $${total}:\n${cart.map(p => `• ${p.name} (${p.color}) - $${p.price}`).join('\n')}`;
+                } else {
+                    response = "Your cart is empty! Would you like me to help you find something?";
+                }
+            }
+            else if (cmd.includes('color blind') || cmd.includes('accessibility') || cmd.includes('vision mode')) {
+                response = "You can change color vision modes in the accessibility panel (click the icon on the left). We support:\n• Deuteranopia (red-green colorblindness)\n• Protanopia (red colorblindness)\n• Tritanopia (blue-yellow colorblindness)\n\nEach product also shows its color name and you can click the speaker icon 🔊 to hear a detailed description!";
+            }
+            else if (cmd.includes('voice') || cmd.includes('command') || cmd.includes('speak')) {
+                response = "Voice commands you can use:\n• 'Scroll up/down'\n• 'Go to shop/home/features'\n• 'Find blue shirts' or 'Show me jackets'\n• 'Open cart' or 'Open accessibility'\n• 'What color is this'\n\nClick the microphone button or say any search term!";
+            }
+            else if (isHelpIntent) {
+                response = "I'm AccessAI, your shopping assistant! I can help you:\n\n🔍 **Find products**: 'Find blue shirts', 'Show casual wear'\n🎨 **Identify colors**: Click the 🔊 icon on any product\n💰 **Check prices**: 'Items under $50', 'Show cheap options'\n♿ **Accessibility**: Change color vision modes in the left panel\n🛒 **Cart**: 'What's in my cart?'\n\nWhat would you like to do?";
+            }
+            else if (isColorQuery) {
+                response = "To hear about a product's color:\n1. Scroll to the Shop section\n2. Click the 🔊 speaker icon on any product card\n3. I'll describe the exact color shade for you!\n\nYou can also ask me: 'Find blue items' or 'Show me something green'";
+            }
+            else {
+                // Default: try smart search anyway
+                if (searchResults.length > 0) {
+                    const resultNames = searchResults.slice(0, 3).map(p => p.name);
+                    response = `I think you might be looking for: ${resultNames.join(', ')}. Should I show you these?`;
+                    setTimeout(() => {
+                        document.getElementById('shop').scrollIntoView({ behavior: 'smooth' });
+                        searchResults.slice(0, 3).forEach((p, i) => {
+                            setTimeout(() => {
+                                const card = document.querySelector(`[data-id="${p.id}"]`);
+                                if (card) highlightElement(card);
+                            }, i * 800);
+                        });
+                    }, 1000);
+                } else {
+                    response = "I'm here to help you shop! Try asking:\n• 'Find blue shirts'\n• 'Show me jackets'\n• 'Items under $50'\n• 'Help with accessibility'\n\nWhat can I help you find?";
+                }
+            }
+            
+            setTimeout(() => {
+                addMessageToChat(response, 'assistant');
+                speakText(response.replace(/[•\n]/g, ', ').replace(/\*\*/g, ''));
+            }, 500);
+        }
+
+        function startAssistantVoice() {
+            startVoiceNavigation();
+        }
+
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-message');
+            
+            text.textContent = message;
+            icon.className = type === 'success' ? 'fas fa-check-circle text-accent-green' : 
+                            type === 'error' ? 'fas fa-exclamation-circle text-red-500' : 
+                            'fas fa-info-circle text-primary-500';
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+            
+            // Announce to screen readers
+            announceToScreenReader(message);
+        }
+
+        // Screen reader announcer
+        function announceToScreenReader(message) {
+            const announcer = document.getElementById('sr-announcer');
+            if (announcer) {
+                announcer.textContent = '';
+                setTimeout(() => {
+                    announcer.textContent = message;
+                }, 100);
+            }
+        }
+
+        // Mobile menu button
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', toggleMobileMenu);
+
+        // ============================================
+        // BALLPIT 3D BACKGROUND - Three.js Implementation
+        // ============================================
+        
+        class BallpitBackground {
+            constructor() {
+                this.canvas = document.getElementById('ballpit-canvas');
+                if (!this.canvas) return;
+                
+                // Check for reduced motion preference
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    this.canvas.style.display = 'none';
+                    return;
+                }
+                
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                this.renderer = new THREE.WebGLRenderer({ 
+                    canvas: this.canvas, 
+                    alpha: true, 
+                    antialias: true 
+                });
+                
+                this.balls = [];
+                this.mouse = new THREE.Vector2();
+                this.targetMouse = new THREE.Vector2();
+                this.clock = new THREE.Clock();
+                
+                // Dark theme colors palette - vibrant against dark background
+                this.colors = [
+                    0x6366f1, // Indigo (primary)
+                    0x8b5cf6, // Purple (accent)
+                    0x4f46e5, // Darker indigo
+                    0xffffff, // White
+                    0xa5b4fc, // Light indigo
+                    0xec4899, // Pink
+                    0x06b6d4, // Cyan
+                ];
+                
+                this.init();
+                this.createBalls();
+                this.addLights();
+                this.animate();
+                this.addEventListeners();
+            }
+            
+            init() {
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.setClearColor(0x0a0a0f, 1); // Dark background matching theme
+                
+                this.camera.position.z = 30;
+            }
+            
+            createBalls() {
+                const ballCount = window.innerWidth < 768 ? 30 : 60;
+                const geometry = new THREE.SphereGeometry(1, 32, 32);
+                
+                for (let i = 0; i < ballCount; i++) {
+                    const color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                    const material = new THREE.MeshPhysicalMaterial({
+                        color: color,
+                        metalness: 0.2,
+                        roughness: 0.3,
+                        clearcoat: 0.8,
+                        clearcoatRoughness: 0.2,
+                        transparent: true,
+                        opacity: 0.9,
+                    });
+                    
+                    const ball = new THREE.Mesh(geometry, material);
+                    
+                    // Random position
+                    ball.position.x = (Math.random() - 0.5) * 50;
+                    ball.position.y = (Math.random() - 0.5) * 30;
+                    ball.position.z = (Math.random() - 0.5) * 20;
+                    
+                    // Random size
+                    const scale = 0.5 + Math.random() * 1.5;
+                    ball.scale.set(scale, scale, scale);
+                    
+                    // Store velocity for physics
+                    ball.userData = {
+                        velocity: new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.02,
+                            (Math.random() - 0.5) * 0.02,
+                            (Math.random() - 0.5) * 0.02
+                        ),
+                        originalPosition: ball.position.clone(),
+                        baseScale: scale
+                    };
+                    
+                    this.balls.push(ball);
+                    this.scene.add(ball);
+                }
+            }
+            
+            addLights() {
+                // Ambient light
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+                this.scene.add(ambientLight);
+                
+                // Point lights with colors
+                const light1 = new THREE.PointLight(0x00d4ff, 1, 100);
+                light1.position.set(20, 20, 20);
+                this.scene.add(light1);
+                
+                const light2 = new THREE.PointLight(0xb347ff, 1, 100);
+                light2.position.set(-20, -20, 20);
+                this.scene.add(light2);
+                
+                const light3 = new THREE.PointLight(0xff47b3, 0.8, 100);
+                light3.position.set(0, 20, -20);
+                this.scene.add(light3);
+            }
+            
+            animate() {
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                
+                requestAnimationFrame(() => this.animate());
+                
+                const delta = this.clock.getDelta();
+                const elapsed = this.clock.getElapsedTime();
+                
+                // Smooth mouse following
+                this.mouse.lerp(this.targetMouse, 0.05);
+                
+                // Update balls
+                this.balls.forEach((ball, i) => {
+                    // Float animation
+                    ball.position.y += Math.sin(elapsed * 0.5 + i * 0.5) * 0.01;
+                    ball.position.x += Math.cos(elapsed * 0.3 + i * 0.3) * 0.005;
+                    
+                    // Apply velocity with friction
+                    ball.position.add(ball.userData.velocity);
+                    ball.userData.velocity.multiplyScalar(0.99);
+                    
+                    // Boundaries
+                    const bounds = { x: 25, y: 15, z: 10 };
+                    ['x', 'y', 'z'].forEach(axis => {
+                        if (Math.abs(ball.position[axis]) > bounds[axis]) {
+                            ball.position[axis] = Math.sign(ball.position[axis]) * bounds[axis];
+                            ball.userData.velocity[axis] *= -0.8;
+                        }
+                    });
+                    
+                    // Mouse interaction
+                    const mouseWorld = new THREE.Vector3(
+                        this.mouse.x * 25,
+                        this.mouse.y * 15,
+                        10
+                    );
+                    const distance = ball.position.distanceTo(mouseWorld);
+                    if (distance < 8) {
+                        const force = new THREE.Vector3()
+                            .subVectors(ball.position, mouseWorld)
+                            .normalize()
+                            .multiplyScalar(0.1 / Math.max(distance, 1));
+                        ball.userData.velocity.add(force);
+                    }
+                    
+                    // Pulse effect
+                    const pulse = 1 + Math.sin(elapsed * 2 + i) * 0.05;
+                    ball.scale.setScalar(ball.userData.baseScale * pulse);
+                });
+                
+                // Subtle camera movement
+                this.camera.position.x = Math.sin(elapsed * 0.1) * 2;
+                this.camera.position.y = Math.cos(elapsed * 0.1) * 1;
+                this.camera.lookAt(0, 0, 0);
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+            
+            addEventListeners() {
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+                
+                document.addEventListener('mousemove', (e) => {
+                    this.targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.targetMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                });
+                
+                document.addEventListener('touchmove', (e) => {
+                    if (e.touches.length > 0) {
+                        this.targetMouse.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+                        this.targetMouse.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+                    }
+                });
+            }
+            
+            dispose() {
+                this.balls.forEach(ball => {
+                    ball.geometry.dispose();
+                    ball.material.dispose();
+                });
+                this.renderer.dispose();
+            }
+        }
+
+        // Initialize ballpit after page load
+        let ballpit;
+        window.addEventListener('load', () => {
+            try {
+                ballpit = new BallpitBackground();
+            } catch (e) {
+                console.log('Ballpit background could not be initialized:', e);
+            }
+        });
+
+        // ============================================
+        // ENHANCED ACCESSIBILITY FEATURES
+        // ============================================
+
+        // Keyboard navigation for products
+        document.addEventListener('keydown', (e) => {
+            // Press 'h' for help
+            if (e.key === 'h' && e.altKey) {
+                e.preventDefault();
+                speakText('Keyboard shortcuts: Alt+H for help, Alt+V for voice control, Alt+A for accessibility panel, Tab to navigate, Enter to select');
+                showToast('Press Alt+V for voice, Alt+A for accessibility', 'info');
+            }
+            
+            // Press 'v' for voice
+            if (e.key === 'v' && e.altKey) {
+                e.preventDefault();
+                toggleVoiceRecognition();
+            }
+            
+            // Press 'a' for accessibility panel
+            if (e.key === 'a' && e.altKey) {
+                e.preventDefault();
+                toggleAccessibilityPanel();
+            }
+            
+            // Escape to close panels
+            if (e.key === 'Escape') {
+                document.getElementById('ai-assistant').classList.add('hidden');
+                document.getElementById('accessibility-panel').classList.add('-translate-x-full');
+                document.getElementById('accessibility-toggle').classList.remove('hidden');
+            }
+        });
+
+        // Auto-announce page sections when scrolling
+        let lastAnnouncedSection = '';
+        const sectionObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && entry.target.id !== lastAnnouncedSection) {
+                    lastAnnouncedSection = entry.target.id;
+                    const sectionNames = {
+                        'home': 'Home section',
+                        'shop': 'Shopping section with clothing products',
+                        'features': 'Accessibility features section',
+                        'about': 'About us section'
+                    };
+                    const name = sectionNames[entry.target.id];
+                    if (name) {
+                        announceToScreenReader(`Now viewing: ${name}`);
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+
+        // Observe main sections
+        ['home', 'shop', 'features', 'about'].forEach(id => {
+            const section = document.getElementById(id);
+            if (section) sectionObserver.observe(section);
+        });
+
+        // Welcome message for screen reader users
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                announceToScreenReader('Welcome to AccessAI, an accessible shopping experience. Press Alt+H for keyboard shortcuts, or use voice commands by pressing the microphone button.');
+            }, 2000);
+        });
+
+        // Focus management
+        function trapFocus(element) {
+            const focusableElements = element.querySelectorAll(
+                'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+            );
+            const firstElement = focusableElements[0];
+            const lastElement = focusableElements[focusableElements.length - 1];
+
+            element.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    if (e.shiftKey && document.activeElement === firstElement) {
+                        e.preventDefault();
+                        lastElement.focus();
+                    } else if (!e.shiftKey && document.activeElement === lastElement) {
+                        e.preventDefault();
+                        firstElement.focus();
+                    }
+                }
+            });
+        }
+
+        // Apply focus trapping to modals
+        const aiAssistant = document.getElementById('ai-assistant');
+        if (aiAssistant) trapFocus(aiAssistant);
+    </script>
+</body>
+</html>
